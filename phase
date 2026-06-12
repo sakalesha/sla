@@ -1,0 +1,584 @@
+Great. Now that you understand **what an SLA system actually does**, let's build a roadmap like a real software project.
+
+# Phase 0 — Requirements & Domain Understanding
+
+### Goal
+
+Understand exactly what business problem you're solving.
+
+### Checklist
+
+* [ ] What is a ticket?
+* [ ] What ticket statuses exist?
+* [ ] What priorities exist? (P1, P2, P3...)
+* [ ] How are SLAs assigned?
+* [ ] What constitutes a "response"?
+* [ ] What constitutes a "resolution"?
+* [ ] What happens when SLA breaches?
+* [ ] Should SLA pause on specific statuses?
+* [ ] Business hours required?
+* [ ] Holidays required?
+
+### Deliverables
+
+Create documentation:
+
+```text
+Ticket Lifecycle
+
+Open
+↓
+Assigned
+↓
+In Progress
+↓
+Resolved
+↓
+Closed
+```
+
+Define priorities:
+
+```text
+P1 Critical
+P2 High
+P3 Medium
+P4 Low
+```
+
+---
+
+# Phase 1 — Core Ticket System
+
+### Goal
+
+Build ticket management before SLA.
+
+### Checklist
+
+#### Ticket Model
+
+* [ ] Ticket ID
+* [ ] Title
+* [ ] Description
+* [ ] Status
+* [ ] Priority
+* [ ] Assignee
+* [ ] Created At
+* [ ] Updated At
+
+#### APIs
+
+* [ ] Create Ticket
+* [ ] Get Ticket
+* [ ] Update Ticket
+* [ ] List Tickets
+* [ ] Close Ticket
+
+### Deliverables
+
+```http
+POST /tickets
+GET /tickets/{id}
+PUT /tickets/{id}
+GET /tickets
+```
+
+### Exit Criteria
+
+You can create and manage tickets without SLA.
+
+---
+
+# Phase 2 — SLA Policy Management
+
+### Goal
+
+Allow administrators to define SLA rules.
+
+### Checklist
+
+#### SLA Policy
+
+* [ ] Policy Name
+* [ ] Priority Mapping
+* [ ] Response Target
+* [ ] Resolution Target
+
+Example:
+
+```text
+Critical
+
+Response:
+15 Minutes
+
+Resolution:
+4 Hours
+```
+
+### APIs
+
+* [ ] Create Policy
+* [ ] Update Policy
+* [ ] Delete Policy
+* [ ] List Policies
+
+### Deliverables
+
+```http
+POST /sla-policies
+GET /sla-policies
+PUT /sla-policies/{id}
+DELETE /sla-policies/{id}
+```
+
+### Exit Criteria
+
+Policies can be managed dynamically.
+
+---
+
+# Phase 3 — SLA Assignment Engine
+
+### Goal
+
+Automatically attach SLA to tickets.
+
+### Flow
+
+```text
+Ticket Created
+      ↓
+Priority = P1
+      ↓
+Find SLA Policy
+      ↓
+Generate SLA Record
+```
+
+### Checklist
+
+* [ ] Find matching policy
+* [ ] Calculate deadlines
+* [ ] Store SLA record
+
+### Database
+
+```text
+ticket_slas
+```
+
+Example:
+
+```json
+{
+  "ticket_id": "123",
+  "response_due": "...",
+  "resolution_due": "...",
+  "status": "ACTIVE"
+}
+```
+
+### Exit Criteria
+
+Every new ticket receives SLA deadlines.
+
+---
+
+# Phase 4 — SLA Tracking
+
+### Goal
+
+Track whether SLA is met.
+
+### Checklist
+
+#### Response SLA
+
+Track:
+
+```text
+Created
+↓
+First Agent Reply
+```
+
+Store:
+
+```text
+first_response_at
+```
+
+#### Resolution SLA
+
+Track:
+
+```text
+Created
+↓
+Resolved
+```
+
+Store:
+
+```text
+resolved_at
+```
+
+### Calculations
+
+```text
+response_met
+response_breached
+
+resolution_met
+resolution_breached
+```
+
+### Exit Criteria
+
+System knows whether SLA passed or failed.
+
+---
+
+# Phase 5 — Background SLA Monitor
+
+### Goal
+
+Continuously monitor active SLAs.
+
+### Worker
+
+Runs every minute.
+
+```text
+Find Active SLAs
+       ↓
+Check Deadlines
+       ↓
+Mark Breached
+```
+
+### Checklist
+
+* [ ] Scheduler
+* [ ] Breach detection
+* [ ] SLA state updates
+
+### Exit Criteria
+
+Breaches happen automatically.
+
+---
+
+# Phase 6 — Business Hours Engine
+
+### Goal
+
+Count only working hours.
+
+### Example
+
+Working hours:
+
+```text
+09:00 - 18:00
+```
+
+Ticket:
+
+```text
+Created 17:00
+```
+
+Resolution SLA:
+
+```text
+4 hours
+```
+
+Result:
+
+```text
+17:00-18:00 = 1 hour
+
+Next Day:
+09:00-12:00 = 3 hours
+```
+
+### Checklist
+
+* [ ] Working days
+* [ ] Working hours
+* [ ] Time calculations
+
+### Exit Criteria
+
+Deadlines respect office hours.
+
+---
+
+# Phase 7 — Holiday Engine
+
+### Goal
+
+Skip holidays.
+
+### Example
+
+```text
+Friday 17:00
+
+Saturday Holiday
+Sunday Holiday
+
+Monday Working Day
+```
+
+### Checklist
+
+* [ ] Holiday table
+* [ ] Holiday API
+* [ ] Holiday-aware calculations
+
+### Exit Criteria
+
+Holidays excluded from SLA.
+
+---
+
+# Phase 8 — Pause / Resume SLA
+
+### Goal
+
+Stop SLA timer under certain conditions.
+
+### Example
+
+```text
+Waiting For Customer
+```
+
+Pause timer.
+
+Customer replies:
+
+```text
+Resume timer
+```
+
+### Checklist
+
+* [ ] Pause states
+* [ ] Resume states
+* [ ] Pause duration tracking
+
+### Deliverables
+
+```json
+{
+  "paused_at": "...",
+  "total_pause_seconds": 7200
+}
+```
+
+### Exit Criteria
+
+Paused time does not count.
+
+---
+
+# Phase 9 — Escalation System
+
+### Goal
+
+Warn people before SLA breach.
+
+### Example
+
+```text
+80% Consumed
+↓
+Notify Team Lead
+
+100% Consumed
+↓
+Notify Manager
+```
+
+### Checklist
+
+* [ ] Escalation rules
+* [ ] Thresholds
+* [ ] Actions
+
+### Exit Criteria
+
+Automatic escalation works.
+
+---
+
+# Phase 10 — Notification System
+
+### Goal
+
+Send alerts.
+
+### Channels
+
+* [ ] Email
+* [ ] Slack
+* [ ] Teams
+* [ ] Webhook
+
+### Events
+
+* [ ] Near breach
+* [ ] Breached
+* [ ] Escalated
+
+### Exit Criteria
+
+Users receive alerts.
+
+---
+
+# Phase 11 — Reporting & Analytics
+
+### Goal
+
+Provide SLA insights.
+
+### Reports
+
+#### Compliance %
+
+```text
+Total Tickets: 1000
+Met SLA: 920
+
+Compliance:
+92%
+```
+
+#### Priority Breakdown
+
+```text
+P1 : 85%
+P2 : 92%
+P3 : 97%
+```
+
+### Dashboard Metrics
+
+* [ ] Active SLAs
+* [ ] Breached SLAs
+* [ ] Average response time
+* [ ] Average resolution time
+* [ ] Compliance %
+
+### Exit Criteria
+
+Management can monitor SLA performance.
+
+---
+
+# Phase 12 — Advanced Features
+
+### Multi-Tenant
+
+* [ ] Multiple organizations
+* [ ] Separate calendars
+* [ ] Separate policies
+
+### SLA Versions
+
+```text
+Policy V1
+Policy V2
+Policy V3
+```
+
+Old tickets keep old policy.
+
+### Audit Logs
+
+Track:
+
+```text
+Policy Changed
+SLA Assigned
+SLA Paused
+SLA Resumed
+SLA Breached
+```
+
+### RBAC
+
+Roles:
+
+```text
+Admin
+Manager
+Agent
+Viewer
+```
+
+---
+
+# Recommended Development Order
+
+### Sprint 1 (Foundation)
+
+* [ ] Ticket CRUD
+* [ ] SLA Policy CRUD
+* [ ] SLA Assignment
+
+### Sprint 2 (Core SLA)
+
+* [ ] Response SLA
+* [ ] Resolution SLA
+* [ ] Breach Detection
+
+### Sprint 3 (Production Ready)
+
+* [ ] Business Hours
+* [ ] Holidays
+* [ ] Pause/Resume
+
+### Sprint 4 (Operations)
+
+* [ ] Notifications
+* [ ] Escalations
+* [ ] Dashboards
+
+### Sprint 5 (Enterprise)
+
+* [ ] Audit Logs
+* [ ] Multi-Tenant
+* [ ] SLA Versioning
+* [ ] RBAC
+
+## Definition of "Complete SLA System"
+
+A ticket system is truly complete when it supports:
+
+✅ Ticket Management
+✅ SLA Policies
+✅ Automatic SLA Assignment
+✅ Response Tracking
+✅ Resolution Tracking
+✅ Business Hours
+✅ Holidays
+✅ Pause/Resume
+✅ Breach Detection
+✅ Escalations
+✅ Notifications
+✅ Analytics & Reporting
+✅ Audit Logs
+✅ Role-Based Access Control
+✅ SLA Versioning
+✅ Multi-Tenant Support
+
+That roadmap takes you from a simple ticket tracker to an enterprise-grade SLA platform similar to what major helpdesk systems provide.
